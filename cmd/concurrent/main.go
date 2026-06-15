@@ -12,8 +12,7 @@ import (
 )
 
 const (
-	idrRate    = 16500.0
-	workerSize = 20
+	workerSize = 50
 )
 
 var httpClient = &http.Client{
@@ -46,14 +45,13 @@ type Ticker24 struct {
 	Symbol string `json:"symbol"`
 }
 
-func main() {
-
-	symbols, err := getSymbols()
+func screening(pair string, idrRate float64) {
+	symbols, err := getSymbols(pair)
 	if err != nil {
 		panic(err)
 	}
 
-	fmt.Printf("Found %d USDT pairs\n", len(symbols))
+	fmt.Printf("Found %d %s pairs\n", len(symbols), pair)
 
 	jobs := make(chan Job, len(symbols))
 	results := make(chan Result, len(symbols))
@@ -62,7 +60,7 @@ func main() {
 
 	for i := 0; i < workerSize; i++ {
 		wg.Add(1)
-		go worker(jobs, results, &wg)
+		go worker(jobs, results, &wg, idrRate)
 	}
 
 	for _, symbol := range symbols {
@@ -113,16 +111,23 @@ func main() {
 	fmt.Printf("\nMatched: %d symbols\n", len(matches))
 }
 
+func main() {
+	screening("USDT", 17700)
+	screening("USDC", 17700)
+	screening("BTC", 1_165_000_000)
+}
+
 func worker(
 	jobs <-chan Job,
 	results chan<- Result,
 	wg *sync.WaitGroup,
+	idrRate float64,
 ) {
 	defer wg.Done()
 
 	for job := range jobs {
 
-		r, ok := processSymbol(job.Symbol)
+		r, ok := processSymbol(job.Symbol, idrRate)
 		if !ok {
 			continue
 		}
@@ -131,7 +136,7 @@ func worker(
 	}
 }
 
-func processSymbol(symbol string) (Result, bool) {
+func processSymbol(symbol string, idrRate float64) (Result, bool) {
 
 	url := fmt.Sprintf(
 		"https://api.binance.com/api/v3/klines?symbol=%s&interval=1d&limit=22",
@@ -194,7 +199,7 @@ func processSymbol(symbol string) (Result, bool) {
 	}, true
 }
 
-func getSymbols() ([]string, error) {
+func getSymbols(pair string) ([]string, error) {
 
 	var tickers []Ticker24
 
@@ -211,7 +216,7 @@ func getSymbols() ([]string, error) {
 
 	for _, t := range tickers {
 
-		if !strings.HasSuffix(t.Symbol, "USDT") {
+		if !strings.HasSuffix(t.Symbol, pair) {
 			continue
 		}
 
@@ -257,4 +262,3 @@ func toFloat(v interface{}) float64 {
 		return 0
 	}
 }
-
