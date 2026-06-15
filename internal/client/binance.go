@@ -17,7 +17,7 @@ type Binance struct {
 	http *http.Client
 }
 
-func New() *Binance {
+func NewBinance() *Binance {
 	return &Binance{
 		http: &http.Client{
 			Timeout: 15 * time.Second,

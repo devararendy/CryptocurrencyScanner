@@ -6,8 +6,9 @@ import (
 )
 
 func main() {
-	binance := client.New()
-	screener := service.NewScreener(binance)
+	exchange := client.NewBinance()
+	screener := service.NewScreener(exchange)
+	reporter := service.NewReporter()
 
 	screenings := []service.Config{
 		service.DefaultConfig("USDT", 17_700),
@@ -20,6 +21,6 @@ func main() {
 		if err != nil {
 			panic(err)
 		}
-		screener.PrintResults(results)
+		reporter.PrintResults(results)
 	}
 }

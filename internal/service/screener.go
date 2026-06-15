@@ -11,15 +11,21 @@ import (
 )
 
 type Screener struct {
-	client *client.Binance
+	exchange client.Exchange
 }
 
-func NewScreener(c *client.Binance) *Screener {
-	return &Screener{client: c}
+type Reporter struct{}
+
+func NewScreener(exchange client.Exchange) *Screener {
+	return &Screener{exchange: exchange}
+}
+
+func NewReporter() *Reporter {
+	return &Reporter{}
 }
 
 func (s *Screener) Run(cfg Config) ([]model.Result, error) {
-	symbols, err := s.client.GetSymbols(cfg.Pair)
+	symbols, err := s.exchange.GetSymbols(cfg.Pair)
 	if err != nil {
 		return nil, err
 	}
@@ -57,7 +63,7 @@ func (s *Screener) Run(cfg Config) ([]model.Result, error) {
 	return matches, nil
 }
 
-func (s *Screener) PrintResults(results []model.Result) {
+func (r *Reporter) PrintResults(results []model.Result) {
 	fmt.Println()
 	fmt.Printf(
 		"%-15s %-10s %-10s %-15s\n",
@@ -68,13 +74,13 @@ func (s *Screener) PrintResults(results []model.Result) {
 	)
 	fmt.Println(strings.Repeat("-", 60))
 
-	for _, r := range results {
+	for _, result := range results {
 		fmt.Printf(
 			"%-15s %-9.2f %-9.2f %-15.0f\n",
-			r.Symbol,
-			r.PriceChange,
-			r.Volume/r.VolumeMA20,
-			r.ValueIDR,
+			result.Symbol,
+			result.PriceChange,
+			result.Volume/result.VolumeMA20,
+			result.ValueIDR,
 		)
 	}
 
@@ -97,7 +103,7 @@ func (s *Screener) worker(
 }
 
 func (s *Screener) processSymbol(symbol string, cfg Config) (model.Result, bool) {
-	klines, err := s.client.GetKlines(symbol, cfg.KlineLimit)
+	klines, err := s.exchange.GetKlines(symbol, cfg.KlineLimit)
 	if err != nil || len(klines) < 21 {
 		return model.Result{}, false
 	}
