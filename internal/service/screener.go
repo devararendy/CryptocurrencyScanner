@@ -3,8 +3,6 @@ package service
 import (
 	"fmt"
 	"sort"
-	"strconv"
-	"strings"
 	"sync"
 
 	"bismillah-crypto-screener/internal/client"
@@ -15,14 +13,8 @@ type Screener struct {
 	exchange client.Exchange
 }
 
-type Reporter struct{}
-
 func NewScreener(exchange client.Exchange) *Screener {
 	return &Screener{exchange: exchange}
-}
-
-func NewReporter() *Reporter {
-	return &Reporter{}
 }
 
 func (s *Screener) Run(cfg Config) ([]model.Result, error) {
@@ -62,30 +54,6 @@ func (s *Screener) Run(cfg Config) ([]model.Result, error) {
 	})
 
 	return matches, nil
-}
-
-func (r *Reporter) PrintResults(results []model.Result) {
-	fmt.Println()
-	fmt.Printf(
-		"%-15s %-10s %-10s %-15s\n",
-		"SYMBOL",
-		"GAIN%",
-		"VOLx",
-		"VALUE(IDR)",
-	)
-	fmt.Println(strings.Repeat("-", 60))
-
-	for _, result := range results {
-		fmt.Printf(
-			"%-15s %-9.2f %-9.2f %-15s\n",
-			result.Symbol,
-			result.PriceChange,
-			result.Volume/result.VolumeMA20,
-			formatThousandSeparator(result.ValueIDR),
-		)
-	}
-
-	fmt.Printf("\nMatched: %d symbols\n", len(results))
 }
 
 func (s *Screener) worker(
@@ -143,39 +111,4 @@ func (s *Screener) processSymbol(symbol string, cfg Config) (model.Result, bool)
 		ValueIDR:    valueIDR,
 		PriceChange: (priceRatio - 1.0) * 100.0,
 	}, true
-}
-
-func formatThousandSeparator(value float64) string {
-	n := int64(value)
-	s := strconv.FormatInt(n, 10)
-	if len(s) <= 3 {
-		return s
-	}
-
-	var b strings.Builder
-	remainder := len(s) % 3
-	if remainder == 0 {
-		remainder = 3
-	}
-	b.WriteString(s[:remainder])
-	for i := remainder; i < len(s); i += 3 {
-		b.WriteByte('.')
-		b.WriteString(s[i : i+3])
-	}
-	return b.String()
-}
-
-func toFloat(v interface{}) float64 {
-	switch x := v.(type) {
-	case string:
-		var f float64
-		fmt.Sscanf(x, "%f", &f)
-		return f
-	case float64:
-		return x
-	case int:
-		return float64(x)
-	default:
-		return 0
-	}
 }
