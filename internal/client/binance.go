@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -57,6 +58,21 @@ func (b *Binance) GetKlines(symbol string, limit int) ([]model.Kline, error) {
 		return nil, err
 	}
 	return klines, nil
+}
+
+func (b *Binance) GetLastPrice(symbol string) (float64, error) {
+	url := fmt.Sprintf("%s/ticker/price?symbol=%s", baseURL, symbol)
+
+	var ticker model.TickerPrice
+	if err := b.getJSON(url, &ticker); err != nil {
+		return 0, err
+	}
+
+	price, err := strconv.ParseFloat(ticker.Price, 64)
+	if err != nil {
+		return 0, fmt.Errorf("parse price for %s: %w", symbol, err)
+	}
+	return price, nil
 }
 
 func (b *Binance) getJSON(url string, target interface{}) error {

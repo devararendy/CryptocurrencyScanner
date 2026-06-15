@@ -11,6 +11,8 @@ import (
 
 type Screener struct {
 	exchange client.Exchange
+
+	idrRate float64
 }
 
 func NewScreener(exchange client.Exchange) *Screener {
@@ -23,7 +25,12 @@ func (s *Screener) Run(cfg Config) ([]model.Result, error) {
 		return nil, err
 	}
 
-	fmt.Printf("Found %d %s pairs\n", len(symbols), cfg.Pair)
+	s.idrRate, err = s.exchange.GetLastPrice(fmt.Sprintf("%sIDR", cfg.Pair))
+	if err != nil {
+		return nil, fmt.Errorf("Run.GetLastPrice: %s, err: %w", cfg.Pair, err)
+	}
+
+	fmt.Printf("Found %d %s pairs, IDR Rate %-15s\n", len(symbols), cfg.Pair, formatThousandSeparator(s.idrRate))
 
 	jobs := make(chan model.Job, len(symbols))
 	results := make(chan model.Result, len(symbols))
@@ -90,7 +97,7 @@ func (s *Screener) processSymbol(symbol string, cfg Config) (model.Result, bool)
 	prevClose := toFloat(prev[4])
 	volume := toFloat(last[5])
 	priceRatio := closePrice / prevClose
-	valueIDR := toFloat(last[7]) * cfg.IDRRate
+	valueIDR := toFloat(last[7]) * s.idrRate
 
 	if volume <= cfg.MinVolumeMultiplier*ma20 {
 		return model.Result{}, false

@@ -11,9 +11,11 @@ func main() {
 	reporter := service.NewReporter()
 
 	screenings := []service.Config{
-		service.DefaultConfig("USDT", 17_700),
-		service.DefaultConfig("USDC", 17_700),
-		service.DefaultConfig("BTC", 1_165_000_000),
+		service.DefaultConfig("USDT"),
+		service.DefaultConfig("USDC"),
+		service.DefaultConfig("BTC"),
+		service.DefaultConfig("BNB"),
+		service.DefaultConfig("ETH"),
 	}
 
 	for _, cfg := range screenings {

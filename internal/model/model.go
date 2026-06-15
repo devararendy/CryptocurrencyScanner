@@ -19,3 +19,8 @@ type Kline []interface{}
 type Ticker24 struct {
 	Symbol string `json:"symbol"`
 }
+
+type TickerPrice struct {
+	Symbol string `json:"symbol"`
+	Price  string `json:"price"`
+}
