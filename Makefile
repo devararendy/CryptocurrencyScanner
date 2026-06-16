@@ -1,4 +1,4 @@
 
 breakout:
-	@go run cmd/concurrent/main.go
+	@go run cmd/screener/*
 

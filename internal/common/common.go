@@ -1,12 +1,11 @@
-package service
+package common
 
 import (
-	"fmt"
 	"strconv"
 	"strings"
 )
 
-func formatThousandSeparator(value float64) string {
+func FormatThousandSeparator(value float64) string {
 	n := int64(value)
 	s := strconv.FormatInt(n, 10)
 	if len(s) <= 3 {
@@ -24,19 +23,4 @@ func formatThousandSeparator(value float64) string {
 		b.WriteString(s[i : i+3])
 	}
 	return b.String()
-}
-
-func toFloat(v interface{}) float64 {
-	switch x := v.(type) {
-	case string:
-		var f float64
-		fmt.Sscanf(x, "%f", &f)
-		return f
-	case float64:
-		return x
-	case int:
-		return float64(x)
-	default:
-		return 0
-	}
 }
